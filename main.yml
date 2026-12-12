@@ -1,0 +1,67 @@
+---
+- name: Setup Tasks
+  hosts: localhost
+  become: false
+  vars_files: main.yml
+  tasks:
+    - name: Create dynamic inventory file
+      ansible.builtin.template:
+        src: digitalocean.yml.j2
+        dest: "{{ playbook_dir }}/digitalocean.yml"
+        mode: '0640'
+
+- name: Create DigitalOcean Infrastructure
+  hosts: localhost
+  become: false
+  vars_files:
+    - vault.yml
+    - main.yml
+  tasks:
+    - name: Provision infrastructure using terraform
+      community.general.terraform:
+        complex_vars: true
+        force_init: '{{ terraform_init }}'
+        project_path: '{{ terraform_dir }}'
+        state: '{{ cluster_state }}'
+        variables:
+          do_token: '{{ do_token }}'
+          user_tag: '{{ user_tag }}'
+          project_tag: '{{ project_tag }}'
+          controlplane_count: '{{ controlplane_count }}'
+          worker_count: '{{ worker_count }}'
+          prefix: '{{ prefix }}'
+          ssh_key_pair_name: '{{ do_ssh_key_name }}'
+          ssh_public_key_path: ' {{ ssh_public_key_path }}'
+          region: '{{ region }}'
+          droplet_size: '{{ droplet_size }}'
+      register: result
+    - name: Refresh inventory
+      ansible.builtin.meta: refresh_inventory
+    - name: Print output
+      ansible.builtin.debug:
+        var: result.outputs
+    - name: Add loadbalancer to inventory
+      ansible.builtin.add_host:
+        hostname: "{{ result.outputs.https_loadbalancer_ip.value }}"
+        groups:
+          - loadbalancer
+      when: result.outputs.https_loadbalancer_ip.value is defined
+      ignore_errors: true
+      
+- name: General Tasks
+  remote_user: root
+  hosts:
+    - init
+    - workers
+    - controlplanes
+  vars_files:
+    - main.yml
+  tasks:
+    - name: Refresh inventory
+      ansible.builtin.meta: refresh_inventory
+    - name: Check connection
+      ansible.builtin.ping:
+      retries: 10
+      delay: 5
+  roles:
+    - common
