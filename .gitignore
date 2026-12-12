@@ -1,0 +1,7 @@
+**/vault-pass
+**/*-kubeconfig.yaml
+**/*.code-workspace
+**/digitalocean.yml
+*.tfstate
+*.tfstate.backup
+**/private_key.pem
