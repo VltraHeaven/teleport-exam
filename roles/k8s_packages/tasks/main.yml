@@ -1,0 +1,78 @@
+
+- name: Create the apt keyring directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Fetch the pkgs.k8s.io signing key
+  ansible.builtin.get_url:
+    url: "https://pkgs.k8s.io/core:/stable:/v{{ kube_stream }}/deb/Release.key"
+    dest: /tmp/kubernetes-release.key
+    mode: "0644"
+  retries: 3
+  delay: 5
+
+- name: Install the dearmoured signing key
+  ansible.builtin.shell: |
+    gpg --batch --yes --dearmor \
+      -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg /tmp/kubernetes-release.key
+  args:
+    creates: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+
+- name: Add the Kubernetes apt repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/kubernetes.list
+    mode: "0644"
+    content: >
+      deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg]
+      https://pkgs.k8s.io/core:/stable:/v{{ kube_stream }}/deb/ /
+  register: _kube_repo
+
+- name: Refresh the package index
+  ansible.builtin.apt:
+    update_cache: true
+  when: _kube_repo.changed
+  retries: 3
+  delay: 10
+
+- name: Unhold Kubernetes packages before installing
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: install
+  loop: [kubeadm, kubelet, kubectl]
+  failed_when: false
+
+- name: Install kubeadm, kubelet and kubectl
+  ansible.builtin.apt:
+    name:
+      - "kubeadm"
+      - "kubelet"
+      - "kubectl"
+    state: present
+    allow_downgrade: true
+    allow_change_held_packages: true
+  register: _kube_install
+  retries: 3
+  delay: 10
+  until: _kube_install is succeeded
+
+- name: Hold the Kubernetes packages
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: [kubeadm, kubelet, kubectl]
+
+- name: Enable the kubelet
+  ansible.builtin.systemd:
+    name: kubelet
+    enabled: true
+    daemon_reload: true
+
+- name: Tell the kubelet which address to advertise
+  ansible.builtin.copy:
+    dest: /etc/default/kubelet
+    mode: "0644"
+    content: |
+      KUBELET_EXTRA_ARGS=--node-ip={{ ansible_facts['eth1']['ipv4']['address'] }}
+  notify: Restart kubelet

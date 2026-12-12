@@ -1,7 +1,7 @@
 ---
 # Kubernetes version
-kube_stream: "1.34"
-
+kube_stream: "1.36"
+cluster_name: kubeadm-lab
 
 # Cluster networking
 pod_cidr: "10.42.0.0/16"

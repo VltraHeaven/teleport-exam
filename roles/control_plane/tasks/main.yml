@@ -1,4 +1,9 @@
 ---
+- name: Install kubernetes python library
+  ansible.builtin.apt:
+    name: python3-kubernetes
+    state: present
+
 - name: Check whether this control plane is already initialised
   ansible.builtin.stat:
     path: /etc/kubernetes/admin.conf
@@ -12,20 +17,20 @@
       apiVersion: kubeadm.k8s.io/v1beta4
       kind: InitConfiguration
       localAPIEndpoint:
-        advertiseAddress: {{ hostvars[host]['ansible_eth1']['ipv4']['address'] }}
+        advertiseAddress: {{ ansible_facts['eth1']['ipv4']['address'] }}
         bindPort: 6443
       nodeRegistration:
         name: {{ inventory_hostname }}
         criSocket: unix:///run/containerd/containerd.sock
         kubeletExtraArgs:
           - name: node-ip
-            value: {{ hostvars[host]['ansible_eth1']['ipv4']['address'] }}
+            value: {{ ansible_facts['eth1']['ipv4']['address']  }}
       ---
       apiVersion: kubeadm.k8s.io/v1beta4
       kind: ClusterConfiguration
       clusterName: {{ cluster_name }}
       kubernetesVersion: stable-{{ kube_stream }}
-      controlPlaneEndpoint: "{{ hostvars[host]['ansible_eth1']['ipv4']['address'] }}:6443"
+      controlPlaneEndpoint: "{{ ansible_facts['eth1']['ipv4']['address'] }}:6443"
       networking:
         podSubnet: {{ pod_cidr }}
         serviceSubnet: {{ service_cidr }}
@@ -33,7 +38,7 @@
         # The public address is added as a SAN so a kubeconfig fetched to your
         # laptop can talk to the API server without certificate errors.
         certSANs:
-          - {{ hostvars[host]['ansible_eth1']['ipv4']['address'] }}
+          - {{ ansible_facts['eth1']['ipv4']['address'] }}
           - {{ ansible_host }}
           - {{ inventory_hostname }}
           - 127.0.0.1
@@ -94,11 +99,11 @@
   changed_when: false
   failed_when: false
 
-- name: Apply the Calico manifest
-  ansible.builtin.command: >-
-    kubectl apply -f
-    https://raw.githubusercontent.com/projectcalico/calico/{{ _calico_ver }}/manifests/calico.yaml
-  environment: {KUBECONFIG: /root/.kube/config}
+- name: Apply Calico manifest
+  kubernetes.core.k8s:
+    kubeconfig: "/root/.kube/config"
+    state: present
+    src: "https://raw.githubusercontent.com/projectcalico/calico/{{ _calico_ver }}/manifests/calico.yaml"
   when: _calico_present.rc != 0
   changed_when: true
   retries: 3
@@ -120,9 +125,3 @@
 - name: Publish the join command to the workers in this cluster
   ansible.builtin.set_fact:
     kube_join_command: "{{ _join_cmd.stdout | trim }}"
-
-- name: Create the answer directory used by several exam tasks
-  ansible.builtin.file:
-    path: "{{ exam_answer_dir }}"
-    state: directory
-    mode: "0755"

@@ -36,12 +36,26 @@
   roles:
     - common
     - containerd
+    - k8s_packages
 
 - name: Init control planes
   remote_user: root
   hosts:
     - init
     - controlplanes
-  gather_facts: false
   roles:
     - control_plane
+
+- name: Join workers
+  remote_user: root
+  hosts: workers
+  serial: 1
+  roles:
+    - worker
+
+- name: Install addons
+  hosts:
+    - init
+  remote_user: root
+  roles:
+    - addons
