@@ -1,0 +1,12 @@
+---
+terraform_dir: "./terraform"
+user_tag: kubeuser
+project_tag: kubeadm
+controlplane_count: 1
+worker_count: 2
+prefix: kubeadm-lab
+region: sfo2
+droplet_size: s-4vcpu-8gb
+do_token: '{{ lookup("ansible.builtin.env", "DO_TOKEN") }}'
+cluster_state: present
+terraform_init: true
