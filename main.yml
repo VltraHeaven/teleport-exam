@@ -46,9 +46,9 @@
         groups:
           - loadbalancer
       when: result.outputs.https_loadbalancer_ip.value is defined
-      ignore_errors: true
-      
-- name: General Tasks
+      failed_when: false
+
+- name: Prepare nodes
   remote_user: root
   hosts:
     - init
@@ -65,3 +65,4 @@
       delay: 5
   roles:
     - common
+    - containerd
