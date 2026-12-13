@@ -12,5 +12,5 @@ cluster_state: present
 droplet_image: ubuntu-26-04-x64
 terraform_init: true
 do_ssh_key_name: ""
-ssh_public_key_path: ""
+ssh_public_key: ""
 email: ""
