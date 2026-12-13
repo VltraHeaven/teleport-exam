@@ -1,16 +1,4 @@
 ---
-
-- name: Install kubernetes python library
-  ansible.builtin.apt:
-    name: python3-kubernetes
-    state: present
-
-- name: Install helm
-  community.general.snap:
-    name: helm
-    classic: true
-    state: present
-
 - name: Enable Helm shell completion
   ansible.builtin.shell: helm completion bash > /etc/bash_completion.d/helm
   changed_when: false
@@ -93,15 +81,35 @@
         kubeconfig: "/root/.kube/config"
         chart_ref: traefik/traefik
         values:
+          deployment:
+            # -- Enable deployment
+            enabled: true
+            # -- Deployment or DaemonSet
+            kind: DaemonSet
+          updateStrategy:
+            type: RollingUpdate
+            rollingUpdate:
+              maxUnavailable: 1
+              maxSurge: 0
+          ports:
+            web:
+              port: 8000
+              hostPort: 80
+            websecure:
+              port: 8443
+              hostPort: 443
+          service:
+            spec:
+              type: ClusterIP
           providers:
             kubernetesGateway:
               enabled: true
-          ingressRoute:
-            dashboard:
-              enabled: true
-              matchRule: 'Host(`dashboard.localhost`)'
-              entryPoints:
-                - web
+            kubernetesIngress:
+              enabled: false
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
           gateway:
             listeners:
               web:
@@ -109,6 +117,31 @@
                   from: All
       retries: 3
       delay: 10
+
+    - name: Create ClusterIssuer for traefik gateway
+      kubernetes.core.k8s:
+        definition:
+          apiVersion: cert-manager.io/v1
+          kind: ClusterIssuer
+          metadata:
+            name: letsencrypt
+          spec:
+            acme:
+              server: https://acme-staging-v02.api.letsencrypt.org/directory
+              privateKeySecretRef:
+                name: letsencrypt-account
+              solvers:
+                - http01:
+                    gatewayHTTPRoute:
+                      parentRefs:
+                        - name: traefik-gateway
+                          namespace: kube-system
+                          kind: Gateway
+                          sectionName: web
+        wait: true
+        wait_condition:
+          type: Ready
+          status: "True"
 
 - name: Install longhorn
   block:
@@ -126,5 +159,8 @@
         release_namespace: longhorn-system
         kubeconfig: "/root/.kube/config"
         chart_ref: longhorn/longhorn
+        values:
+          persistence:
+            defaultClassReplicaCount: 2
       retries: 3
       delay: 10

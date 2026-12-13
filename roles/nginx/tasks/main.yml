@@ -1,0 +1,10 @@
+---
+- name: Create a k8s namespace
+  kubernetes.core.k8s:
+    name: nginx
+    api_version: v1
+    kind: Namespace
+    state: present
+
+- block:
+    - name: Install Nginx using 
