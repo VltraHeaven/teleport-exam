@@ -116,13 +116,3 @@
     enabled: true
     state: started
     daemon_reload: true
-
-- name: Set iptables to use nft
-  community.general.alternatives:
-    name: iptables
-    path: /usr/sbin/iptables-nft
-
-- name: Set ip6tables to use nft
-  community.general.alternatives:
-    name: ip6tables
-    path: /usr/sbin/ip6tables-nft
