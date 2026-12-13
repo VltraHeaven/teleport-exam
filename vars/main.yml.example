@@ -1,0 +1,16 @@
+---
+terraform_dir: "./terraform"
+user_tag: ""
+project_tag: ""
+controlplane_count: 1
+worker_count: 2
+prefix: ""
+region: ""
+droplet_size: g-4vcpu-16gb
+do_token: '{{ lookup("ansible.builtin.env", "DO_TOKEN") }}'
+cluster_state: present
+droplet_image: ubuntu-26-04-x64
+terraform_init: true
+do_ssh_key_name: ""
+ssh_public_key_path: ""
+email: ""
