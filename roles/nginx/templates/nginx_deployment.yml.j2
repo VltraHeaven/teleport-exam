@@ -1,31 +1,9 @@
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: nginx-gateway
-  namespace: nginx
-annotations:
-  cert-manager.io/cluster-issuer: letsencrypt
-spec:
-  gatewayClassName: traefik
-  listeners:
-    - name: websecure
-      protocol: HTTPS
-      port: 8443
-      hostname: "{{ lb_ip | replace('.', '-') }}.sslip.io"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - name: nginx-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nginx
-  namespace: nginx
+  namespace: "{{ k8s_namespace }}"
 spec:
   replicas: 2
   selector:
@@ -46,7 +24,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: nginx
-  namespace: nginx
+  namespace: "{{ k8s_namespace }}"
 spec:
   selector:
     app: nginx
@@ -58,13 +36,13 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: nginx
-  namespace: nginx
+  namespace: "{{ k8s_namespace }}"
 spec:
   parentRefs:
     - name: nginx-gateway
       sectionName: websecure
   hostnames:
-    - "{{ lb_ip | replace('.', '-') }}.sslip.io"
+    - "{{ lb_ip }}.sslip.io"
   rules:
     - backendRefs:
         - name: nginx

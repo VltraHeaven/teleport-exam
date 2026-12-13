@@ -29,7 +29,9 @@
 - name: Store load balancer IP
   ansible.builtin.set_fact:
     infra_lb_ip: "{{ infra_result.outputs.https_loadbalancer_ip.value }}"
+  when: infra_result.outputs|length > 0
 
 - name: Print Loadbalancer ip
   ansible.builtin.debug:
     var: infra_lb_ip
+  when: infra_result.outputs|length > 0

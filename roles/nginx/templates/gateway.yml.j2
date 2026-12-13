@@ -1,0 +1,22 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: nginx-gateway
+  namespace: nginx
+annotations:
+  cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: websecure
+      protocol: HTTPS
+      port: 8443
+      hostname: "{{ lb_ip }}.sslip.io"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: nginx-tls
+      allowedRoutes:
+        namespaces:
+          from: Same

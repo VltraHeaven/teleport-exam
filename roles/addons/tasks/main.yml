@@ -89,9 +89,9 @@
             name: letsencrypt
           spec:
             acme:
-              server: https://acme-staging-v02.api.letsencrypt.org/directory
+              server: https://acme-v02.api.letsencrypt.org/directory
               privateKeySecretRef:
-                name: letsencrypt-account
+                name: letsencrypt-prod
               solvers:
                 - http01:
                     gatewayHTTPRoute:
@@ -147,7 +147,7 @@
       retries: 3
       delay: 10
 
-- name: Install longhorn
+- name: Deploy longhorn
   block:
     - name: Add longhorn chart repo
       kubernetes.core.helm_repository:
@@ -166,5 +166,41 @@
         values:
           persistence:
             defaultClassReplicaCount: 2
+      retries: 3
+      delay: 10
+
+- name: Deploy Teleport
+  block:
+    - name: Create teleport-cluster namespace
+      kubernetes.core.k8s:
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: teleport-cluster
+            labels:
+              pod-security.kubernetes.io/enforce: baseline
+        state: present
+        kubeconfig: "/root/.kube/config"
+
+    - name: Add the Teleport chart repo
+      kubernetes.core.helm_repository:
+        name: teleport
+        repo_url: "https://charts.releases.teleport.dev"
+        kubeconfig: "/root/.kube/config"
+
+    - name: Install Teleport
+      kubernetes.core.helm:
+        create_namespace: true
+        update_repo_cache: true
+        release_name: teleport-cluster
+        release_namespace: teleport-cluster
+        kubeconfig: "/root/.kube/config"
+        chart_ref: teleport/teleport-cluster
+        values:
+          clusterName: "{{ cluster_name }}"
+          proxyListenerMode: multiplex
+          acme: true
+          acmeEmail: "{{ email }}"
       retries: 3
       delay: 10
