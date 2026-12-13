@@ -16,6 +16,7 @@
       ssh_public_key_path: ' {{ ssh_public_key_path }}'
       region: '{{ region }}'
       droplet_size: '{{ droplet_size }}'
+      droplet_image: '{{ droplet_image }}'
   register: result
 
 - name: Refresh inventory

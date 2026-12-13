@@ -4,8 +4,8 @@ kube_stream: "1.36"
 cluster_name: kubeadm-lab
 
 # Cluster networking
-pod_cidr: "10.42.0.0/16"
-service_cidr: "10.43.0.0/16"
+pod_cidr: "10.244.0.0/16"
+service_cidr: "10.96.0.0/12"
 
 # Add-on versions
 calico_version: ""          # e.g. "v3.29.1"

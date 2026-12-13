@@ -109,3 +109,20 @@
       set softtabstop=2
       set paste
       syntax on
+
+- name: Enable and start iscsid
+  ansible.builtin.systemd:
+    name: iscsid
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Set iptables to use nft
+  community.general.alternatives:
+    name: iptables
+    path: /usr/sbin/iptables-nft
+
+- name: Set ip6tables to use nft
+  community.general.alternatives:
+    name: ip6tables
+    path: /usr/sbin/ip6tables-nft
