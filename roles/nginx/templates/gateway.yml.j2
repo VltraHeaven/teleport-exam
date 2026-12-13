@@ -4,8 +4,8 @@ kind: Gateway
 metadata:
   name: nginx-gateway
   namespace: nginx
-annotations:
-  cert-manager.io/cluster-issuer: letsencrypt
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
 spec:
   gatewayClassName: traefik
   listeners:

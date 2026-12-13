@@ -5,6 +5,29 @@
 
 - name: Install cert-manager
   block:
+    - name: Resolve the latest Gateway API release
+      ansible.builtin.uri:
+        url: https://api.github.com/repos/kubernetes-sigs/gateway-api/releases/latest
+        return_content: true
+      register: _gw_release
+      retries: 3
+      delay: 5
+
+    - name: Set the Gateway API version
+      ansible.builtin.set_fact:
+        _gw_ver: "{{ _gw_release.json.tag_name }}"
+
+    - name: Install the Gateway API standard channel CRDs
+      kubernetes.core.k8s:
+        kubeconfig: "/root/.kube/config"
+        state: present
+        src: "https://github.com/kubernetes-sigs/gateway-api/releases/download/{{ _gw_ver }}/standard-install.yaml"
+      changed_when: true
+      retries: 3
+      delay: 10
+      register: _gw_apply
+      until: _gw_apply is succeeded
+
     - name: Add jetstack chart repo
       kubernetes.core.helm_repository:
         name: jetstack
@@ -45,7 +68,6 @@
       retries: 3
       delay: 10
 
-
 - name: Gateway API setup
   block:
     - name: Resolve the latest Gateway API release
@@ -59,17 +81,6 @@
     - name: Set the Gateway API version
       ansible.builtin.set_fact:
         _gw_ver: "{{ _gw_release.json.tag_name }}"
-
-    - name: Install the Gateway API standard channel CRDs
-      kubernetes.core.k8s:
-        kubeconfig: "/root/.kube/config"
-        state: present
-        src: "https://github.com/kubernetes-sigs/gateway-api/releases/download/{{ _gw_ver }}/standard-install.yaml"
-      changed_when: true
-      retries: 3
-      delay: 10
-      register: _gw_apply
-      until: _gw_apply is succeeded
 
     - name: Add traefik chart repo
       kubernetes.core.helm_repository:
