@@ -17,19 +17,19 @@
       region: '{{ region }}'
       droplet_size: '{{ droplet_size }}'
       droplet_image: '{{ droplet_image }}'
-  register: result
+  register: infra_result
 
 - name: Refresh inventory
   ansible.builtin.meta: refresh_inventory
 
 - name: Print output
   ansible.builtin.debug:
-    var: result.outputs
+    var: infra_result.outputs
 
-- name: Add loadbalancer to inventory
-  ansible.builtin.add_host:
-    hostname: "{{ result.outputs.https_loadbalancer_ip.value }}"
-    groups:
-      - loadbalancer
-  when: result.outputs.https_loadbalancer_ip.value is defined
-  failed_when: false
+- name: Store load balancer IP
+  ansible.builtin.set_fact:
+    infra_lb_ip: "{{ infra_result.outputs.https_loadbalancer_ip.value }}"
+
+- name: Print Loadbalancer ip
+  ansible.builtin.debug:
+    var: infra_lb_ip

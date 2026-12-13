@@ -80,6 +80,12 @@ resource "digitalocean_firewall" "k8s_cluster" {
 
   inbound_rule {
     protocol         = "tcp"
+    port_range       = "80"
+    source_addresses = ["0.0.0.0/0", "::/0"]
+  }
+
+  inbound_rule {
+    protocol         = "tcp"
     port_range       = "10250"
     source_addresses = ["0.0.0.0/0", "::/0"]
   }
@@ -158,6 +164,15 @@ resource "digitalocean_loadbalancer" "https_loadbalancer" {
 
     tls_passthrough = true
   }
+
+  forwarding_rule {
+    entry_port     = 80
+    entry_protocol = "http"
+
+    target_port     = 80
+    target_protocol = "http"
+  }
+
   healthcheck {
     port     = 443
     protocol = "tcp"

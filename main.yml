@@ -60,6 +60,6 @@
   hosts:
     - init
   vars:
-    lb_ip: "{{ hostvars['localhost'].lb_ip }}"
+    lb_ip: "{{ hostvars['localhost'].infra_lb_ip }}"
   roles:
     - nginx
