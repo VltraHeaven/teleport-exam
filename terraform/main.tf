@@ -5,7 +5,7 @@ resource "digitalocean_tag" "foobar" {
 
 resource "digitalocean_ssh_key" "ssh_key" {
   name       = var.ssh_key_pair_name
-  public_key = var.ssh_public_key_path
+  public_key = var.ssh_public_key
 }
 
 resource "digitalocean_droplet" "init_node" {

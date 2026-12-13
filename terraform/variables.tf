@@ -51,9 +51,9 @@ variable "ssh_key_pair_name" {
   description = "Specify the SSH key name to use (that's already present in DigitalOcean)"
   default     = null
 }
-variable "ssh_public_key_path" {
+variable "ssh_public_key" {
   type        = string
-  description = "Path to ssh public key file"
+  description = "SSH Public Key"
 }
 
 variable "region" {
