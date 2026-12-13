@@ -6,3 +6,4 @@
 **/private_key.pem
 **/digitalocean.yml
 **/certs/
+vars/main.yml
